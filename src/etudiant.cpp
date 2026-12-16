@@ -9,15 +9,13 @@ namespace uin {
 
 Etudiant::Etudiant(Identite identite) : identite_{std::move(identite)}
 {
-
-    if (identite_.matricule.empty()) {
-        throw std::invalid_argument("Étudiant : le matricule est obligatoire");
-    }
+    // Le matricule est un type fort : il est valide dès sa construction.
     if (identite_.nom.empty() || identite_.prenom.empty()) {
         throw std::invalid_argument(std::format(
-            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule));
+            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule.texte()));
     }
 }
+
 Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats)
     : Etudiant(std::move(identite)) // délégation : vérification de l'identité
 {
@@ -25,6 +23,7 @@ Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultat
         enregistrerResultat(ue, note); // préserve l'invariant « un résultat par UE »
     }
 }
+
 std::string Etudiant::nomComplet() const
 {
     return std::format("{} {}", identite_.prenom, identite_.nom);
@@ -53,6 +52,7 @@ double Etudiant::moyenne() const
     }
     return sommePonderee / sommeCoefficients;
 }
+
 int Etudiant::creditsObtenus() const
 {
     int total{0};
@@ -63,6 +63,7 @@ int Etudiant::creditsObtenus() const
     }
     return total;
 }
+
 int Etudiant::creditsInscrits() const
 {
     int total{0};
@@ -71,6 +72,7 @@ int Etudiant::creditsInscrits() const
     }
     return total;
 }
+
 Mention Etudiant::mention() const
 {
     return mentionPour(moyenne());

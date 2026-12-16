@@ -1,4 +1,5 @@
 #include "uincampus/promotion.hpp"
+#include "uincampus/calculs.hpp"
 
 #include <algorithm>
 #include <format>
@@ -21,19 +22,42 @@ Promotion::Promotion(std::string nom) : nom_{std::move(nom)}
         throw std::invalid_argument("Promotion : le nom est obligatoire");
     }
 }
-
 void Promotion::inscrire(Etudiant etudiant)
 {
-    if (estInscrit(etudiant.matricule())) {
-        throw std::invalid_argument(
-            std::format("Le matricule {} est déjà inscrit en {}", etudiant.matricule(), nom_));
+    if (etudiants_.size() >= effectifMax) {
+        throw std::length_error(std::format(
+            "La promotion {} est complète ({} étudiants au maximum)", nom_, effectifMax));
+    }
+    if (chercher(etudiant.matricule().texte()) != nullptr) {
+        throw std::invalid_argument(std::format("Le matricule {} est déjà inscrit en {}",
+                                                etudiant.matricule().texte(), nom_));
     }
     etudiants_.push_back(std::move(etudiant)); // transfert : aucune copie
 }
-bool Promotion::estInscrit(std::string_view matricule) const
+
+auto Promotion::classement() const -> std::vector<LigneClassement>
 {
-    return chercher(matricule) != nullptr;
+    std::vector<const Etudiant*> tries;
+    tries.reserve(etudiants_.size());
+    for (const Etudiant& e : etudiants_) {
+        if (e.aDesResultats()) {
+            tries.push_back(&e);
+        }
+    }
+    std::ranges::stable_sort(
+        tries, [](const Etudiant* a, const Etudiant* b) { return a->moyenne() > b->moyenne(); });
+
+    std::vector<LigneClassement> lignes;
+    lignes.reserve(tries.size());
+    for (std::size_t i{0}; i < tries.size(); ++i) {
+        const bool exAequo =
+            i > 0 && arrondir(tries[i]->moyenne()) == arrondir(tries[i - 1]->moyenne());
+        const int rang = exAequo ? lignes.back().rang : static_cast<int>(i) + 1;
+        lignes.push_back(LigneClassement{.rang = rang, .etudiant = tries[i]});
+    }
+    return lignes;
 }
+
 const Etudiant* Promotion::chercher(std::string_view matricule) const
 {
     for (const Etudiant& e : etudiants_) {
@@ -53,19 +77,6 @@ Etudiant Promotion::retirer(std::string_view matricule)
         }
     }
     throw std::out_of_range(std::format("Aucun étudiant de matricule {} en {}", matricule, nom_));
-}
-std::vector<const Etudiant*> Promotion::classement() const
-{
-    std::vector<const Etudiant*> resultat;
-    resultat.reserve(etudiants_.size());
-    for (const Etudiant& e : etudiants_) {
-        if (e.aDesResultats()) {
-            resultat.push_back(&e);
-        }
-    }
-    std::ranges::stable_sort(
-        resultat, [](const Etudiant* a, const Etudiant* b) { return a->moyenne() > b->moyenne(); });
-    return resultat;
 }
 
 } // namespace uin
