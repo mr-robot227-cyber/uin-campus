@@ -22,18 +22,6 @@ Promotion::Promotion(std::string nom) : nom_{std::move(nom)}
         throw std::invalid_argument("Promotion : le nom est obligatoire");
     }
 }
-void Promotion::inscrire(Etudiant etudiant)
-{
-    if (etudiants_.size() >= effectifMax) {
-        throw std::length_error(std::format(
-            "La promotion {} est complète ({} étudiants au maximum)", nom_, effectifMax));
-    }
-    if (chercher(etudiant.matricule().texte()) != nullptr) {
-        throw std::invalid_argument(std::format("Le matricule {} est déjà inscrit en {}",
-                                                etudiant.matricule().texte(), nom_));
-    }
-    etudiants_.push_back(std::move(etudiant)); // transfert : aucune copie
-}
 
 auto Promotion::classement() const -> std::vector<LigneClassement>
 {
@@ -65,9 +53,26 @@ const Etudiant* Promotion::chercher(std::string_view matricule) const
             return &e;
         }
     }
+
     return nullptr;
 }
+
+void Promotion::inscrire(Etudiant etudiant)
+{
+    if (etudiants_.size() >= effectifMax) {
+        throw std::length_error(std::format(
+            "La promotion {} est complète ({} étudiants au maximum)", nom_, effectifMax));
+    }
+    if (chercher(etudiant.matricule().texte()) != nullptr) {
+        throw std::invalid_argument(
+            std::format("Le matricule {} est déjà inscrit en {}", etudiant.matricule(), nom_));
+    }
+    etudiants_.push_back(std::move(etudiant));
+}
+
+// retirer : même comparaison e.matricule() == matricule
 Etudiant Promotion::retirer(std::string_view matricule)
+
 {
     for (auto it = etudiants_.begin(); it != etudiants_.end(); ++it) {
         if (it->matricule() == matricule) {
